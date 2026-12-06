@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useCoverBoard, type BoardPost } from '../hooks/useCoverBoard'
 import { ApprovalCard } from './ApprovalCard'
 import { buildPayrollRows, toCsv, downloadCsv } from '../lib/payroll'
+import { supabase } from '../lib/supabase'
 
 export function ManagerDashboard({ orgId, managerId }: { orgId: string; managerId: string }) {
   const { posts, loading, errorMsg, refetch } = useCoverBoard(orgId)
@@ -10,17 +11,14 @@ export function ManagerDashboard({ orgId, managerId }: { orgId: string; managerI
   const [exporting, setExporting] = useState(false)
   const [exportMsg, setExportMsg] = useState<string | null>(null)
 
-  const loadApprovedCount = useCallback(() => {
-    // count approved posts via audit log (payload->>'post' matches) — simplest: count approved posts in swap table
-    import('../lib/supabase').then(({ supabase }) =>
-      supabase
+    const loadApprovedCount = useCallback(() => {
+    supabase
         .from('audit_log')
         .select('id', { count: 'exact', head: true })
         .eq('org_id', orgId)
         .eq('action', 'approve')
-        .then(({ count }) => setApprovedCount(count ?? 0)),
-    )
-  }, [orgId])
+        .then(({ count }) => setApprovedCount(count ?? 0))
+    }, [orgId])
 
   useEffect(() => {
     loadApprovedCount()
