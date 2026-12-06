@@ -4,20 +4,25 @@ import { PERSONAS, personaPassword } from './lib/auth'
 import { useRota, type RotaShift } from './hooks/useRota'
 import { PostShiftSheet } from './components/PostShiftSheet'
 import { CoverBoard } from './components/CoverBoard'
+import { ManagerDashboard } from './components/ManagerDashboard'
 
 function RotaView({ userId, name, onSignOut }: { userId: string; name: string; onSignOut: () => void }) {
   const { shifts, loading, refetch } = useRota(userId)
   const [posting, setPosting] = useState<RotaShift | null>(null)
   const [orgId, setOrgId] = useState<string | null>(null)
+  const [role, setRole] = useState<string | null>(null)
 
   useEffect(() => {
     supabase
       .from('users')
-      .select('org_id')
+      .select('org_id, role')
       .eq('id', userId)
       .single()
       .then(({ data }) => {
-        if (data) setOrgId(data.org_id)
+        if (data) {
+          setOrgId(data.org_id)
+          setRole(data.role)
+        }
       })
   }, [userId])
 
@@ -43,7 +48,9 @@ function RotaView({ userId, name, onSignOut }: { userId: string; name: string; o
         </div>
       </div>
 
-      <CoverBoard orgId={orgId!} userId={userId} />
+      {role === 'manager' || role === 'owner'
+        ? orgId && <ManagerDashboard orgId={orgId} managerId={userId} />
+        : orgId && <CoverBoard orgId={orgId} userId={userId} />}
 
       <h2 className="mt-6 mb-2 text-sm font-semibold text-slate-400 uppercase tracking-wide">
         Your upcoming shifts — tap one if you can&apos;t make it
