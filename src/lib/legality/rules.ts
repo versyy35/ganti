@@ -51,10 +51,6 @@ function isoWeekStart(dateStr: string): string {
   return d.toISOString().slice(0, 10)
 }
 
-function endOfDay(dateStr: string): number {
-  return new Date(dateStr + 'T23:59:59Z').getTime()
-}
-
 export function checkSwap(input: CheckSwapInput): Finding[] {
   const cfg = input.config ?? LEGALITY_CONFIG
   const { worker, shiftToAdd } = input

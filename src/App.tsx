@@ -26,7 +26,18 @@ function RotaView({ userId, name, onSignOut }: { userId: string; name: string; o
       })
   }, [userId])
 
-  const weekHours = shifts.reduce((a, s) => a + s.baseHours, 0)
+const weekHours = shifts
+  .filter((s) => {
+    const d = new Date(s.date + 'T00:00:00')
+    const day = (d.getDay() || 7) // 1=Mon..7=Sun
+    const start = new Date()
+    start.setHours(0, 0, 0, 0)
+    start.setDate(start.getDate() - ((start.getDay() || 7) - 1))
+    const end = new Date(start)
+    end.setDate(end.getDate() + 7)
+    return d >= start && d < end
+  })
+  .reduce((a, s) => a + s.baseHours, 0)
 
   return (
     <div className="min-h-dvh bg-slate-950 text-slate-100 p-4 max-w-md mx-auto">
