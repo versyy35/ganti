@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import { supabase } from '../lib/supabase'
 import type { Shift } from '../lib/legality/rules'
 
@@ -21,7 +21,7 @@ export function useRota(userId: string | null) {
   const [shifts, setShifts] = useState<RotaShift[]>([])
   const [loading, setLoading] = useState(true)
 
-  useEffect(() => {
+  const load = useCallback(() => {
     if (!userId) return
     setLoading(true)
     supabase
@@ -48,5 +48,9 @@ export function useRota(userId: string | null) {
       })
   }, [userId])
 
-  return { shifts, loading }
+  useEffect(() => {
+    load()
+  }, [load])
+
+  return { shifts, loading, refetch: load }
 }

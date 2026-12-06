@@ -1,11 +1,26 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './lib/supabase'
 import { PERSONAS, personaPassword } from './lib/auth'
-import { useRota } from './hooks/useRota'
+import { useRota, type RotaShift } from './hooks/useRota'
+import { PostShiftSheet } from './components/PostShiftSheet'
 
 function RotaView({ userId, name, onSignOut }: { userId: string; name: string; onSignOut: () => void }) {
-  const { shifts, loading } = useRota(userId)
-  const weekHours = shifts.reduce((a, s) => a + Number(s.baseHours), 0)
+  const { shifts, loading, refetch } = useRota(userId)
+  const [posting, setPosting] = useState<RotaShift | null>(null)
+  const [orgId, setOrgId] = useState<string | null>(null)
+
+  useEffect(() => {
+    supabase
+      .from('users')
+      .select('org_id')
+      .eq('id', userId)
+      .single()
+      .then(({ data }) => {
+        if (data) setOrgId(data.org_id)
+      })
+  }, [userId])
+
+  const weekHours = shifts.reduce((a, s) => a + s.baseHours, 0)
 
   return (
     <div className="min-h-dvh bg-slate-950 text-slate-100 p-4 max-w-md mx-auto">
@@ -22,12 +37,13 @@ function RotaView({ userId, name, onSignOut }: { userId: string; name: string; o
       <div className="rounded-xl bg-slate-900 border border-slate-800 p-4">
         <div className="text-sm text-slate-400">Hours this week</div>
         <div className="text-3xl font-bold mt-1">
-          {weekHours}<span className="text-lg text-slate-400">/45</span>
+          {weekHours}
+          <span className="text-lg text-slate-400">/45</span>
         </div>
       </div>
 
       <h2 className="mt-6 mb-2 text-sm font-semibold text-slate-400 uppercase tracking-wide">
-        Your upcoming shifts
+        Your upcoming shifts — tap one if you can&apos;t make it
       </h2>
       {loading ? (
         <p className="text-slate-500 text-sm">Loading…</p>
@@ -36,19 +52,40 @@ function RotaView({ userId, name, onSignOut }: { userId: string; name: string; o
       ) : (
         <div className="space-y-2">
           {shifts.map((s) => (
-            <div key={s.id} className="rounded-xl bg-slate-900 border border-slate-800 p-4 flex justify-between items-center">
+            <div
+              key={s.id}
+              onClick={() => setPosting(s)}
+              className="rounded-xl bg-slate-900 border border-slate-800 p-4 flex justify-between items-center cursor-pointer hover:border-emerald-500 transition-colors"
+            >
               <div>
                 <div className="font-semibold">
-                  {new Date(s.date + 'T00:00:00').toLocaleDateString('en-MY', { weekday: 'short', day: 'numeric', month: 'short' })}
+                  {new Date(s.date + 'T00:00:00').toLocaleDateString('en-MY', {
+                    weekday: 'short',
+                    day: 'numeric',
+                    month: 'short',
+                  })}
                 </div>
                 <div className="text-sm text-slate-400">
                   {s.startTime}–{s.endTime} · {s.station ?? 'General'}
                 </div>
               </div>
-              <div className="text-sm text-slate-300">{Number(s.baseHours)}h</div>
+              <div className="text-sm text-slate-300">{s.baseHours}h</div>
             </div>
           ))}
         </div>
+      )}
+
+      {posting && orgId && (
+        <PostShiftSheet
+          shift={posting}
+          userId={userId}
+          orgId={orgId}
+          onClose={() => setPosting(null)}
+          onPosted={() => {
+            setPosting(null)
+            refetch()
+          }}
+        />
       )}
     </div>
   )
