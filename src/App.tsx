@@ -3,6 +3,7 @@ import { supabase } from './lib/supabase'
 import { PERSONAS, personaPassword } from './lib/auth'
 import { useRota, type RotaShift } from './hooks/useRota'
 import { PostShiftSheet } from './components/PostShiftSheet'
+import { CoverBoard } from './components/CoverBoard'
 
 function RotaView({ userId, name, onSignOut }: { userId: string; name: string; onSignOut: () => void }) {
   const { shifts, loading, refetch } = useRota(userId)
@@ -41,6 +42,8 @@ function RotaView({ userId, name, onSignOut }: { userId: string; name: string; o
           <span className="text-lg text-slate-400">/45</span>
         </div>
       </div>
+
+      <CoverBoard orgId={orgId!} userId={userId} />
 
       <h2 className="mt-6 mb-2 text-sm font-semibold text-slate-400 uppercase tracking-wide">
         Your upcoming shifts — tap one if you can&apos;t make it
