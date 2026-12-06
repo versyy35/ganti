@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
 import { supabase } from '../lib/supabase'
 
 export interface BoardPost {
@@ -41,16 +41,17 @@ export function useCoverBoard(orgId: string | null) {
   const [posts, setPosts] = useState<BoardPost[]>([])
   const [loading, setLoading] = useState(true)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  const firstLoad = useRef(true)
 
   const load = useCallback(() => {
     if (!orgId) return
-    setLoading(true)
+    if (firstLoad.current) setLoading(true)
     supabase
       .from('swap_posts')
       .select(
         `id, shift_id, posted_by, type, status, locked_by,
-        shifts!swap_posts_shift_id_fkey!inner(date, start_time, end_time, station, base_hours, min_skill_id),
-        poster:users!swap_posts_posted_by_fkey(name)`,
+         shifts!swap_posts_shift_id_fkey!inner(date, start_time, end_time, station, base_hours, min_skill_id),
+         poster:users!swap_posts_posted_by_fkey(name)`,
       )
       .eq('org_id', orgId)
       .in('status', ['open', 'locked'])
@@ -80,6 +81,7 @@ export function useCoverBoard(orgId: string | null) {
           )
         }
         setLoading(false)
+        firstLoad.current = false
       })
   }, [orgId])
 
